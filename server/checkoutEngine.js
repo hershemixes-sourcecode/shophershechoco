@@ -628,7 +628,8 @@ export async function calculateDestinationQuote({
   rewardConfig,
   shippingConfig,
   customerEmail,
-  customerPhone
+  customerPhone,
+  igFollowClaimed = false
 }) {
   const cc = normalizeCountryCode(countryCode);
   const zone = classifyDestinationZone(cc);
@@ -655,17 +656,51 @@ export async function calculateDestinationQuote({
   }
 
   // Discount at 10-order milestone
-  let discountAmount = 0;
-  let discountLabel = '';
+  let loyaltyDiscountAmount = 0;
+  let loyaltyDiscountLabel = '';
   if (rewards.loyaltyDiscountUnlocked && subtotal > 0) {
     const { discountType, discountValue } = rewards.discountConfig;
     if (discountType === 'percent') {
-      discountAmount = Math.round(subtotal * (discountValue / 100) * 100) / 100;
-      discountLabel = `Loyalty Discount (${discountValue}% off · ${rewards.qualifyingCount} Orders)`;
+      loyaltyDiscountAmount = Math.round(subtotal * (discountValue / 100) * 100) / 100;
+      loyaltyDiscountLabel = `Loyalty Discount (${discountValue}% off · ${rewards.qualifyingCount} Orders)`;
     } else {
-      discountAmount = Math.min(subtotal, Math.round(discountValue * 100) / 100);
-      discountLabel = `Loyalty Discount (${formatHkd(discountAmount)} off · ${rewards.qualifyingCount} Orders)`;
+      loyaltyDiscountAmount = Math.min(subtotal, Math.round(discountValue * 100) / 100);
+      loyaltyDiscountLabel = `Loyalty Discount (${formatHkd(loyaltyDiscountAmount)} off · ${rewards.qualifyingCount} Orders)`;
     }
+  }
+
+  // Check 10% Instagram Follow discount (@tnf_hershechoco) — once per customer identity
+  let igFollowAlreadyUsed = false;
+  const cleanEmail = normalizeEmail(customerEmail);
+  const cleanPhone = normalizePhone(customerPhone);
+  if (igFollowClaimed && (cleanEmail || cleanPhone)) {
+    const prevFollow = await db.get(
+      `SELECT id FROM reward_transactions
+       WHERE ((? != '' AND LOWER(TRIM(customer_email)) = ?)
+          OR (? != '' AND REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(customer_phone, '+', ''), '-', ''), ' ', ''), '(', ''), ')', '') = ?))
+         AND reward_type = 'ig_follow_10'
+         AND status = 'Applied'
+       LIMIT 1`,
+      cleanEmail,
+      cleanEmail,
+      cleanPhone,
+      cleanPhone
+    );
+    igFollowAlreadyUsed = Boolean(prevFollow);
+  }
+
+  let followDiscountAmount = 0;
+  let followDiscountApplied = false;
+  if (igFollowClaimed && !igFollowAlreadyUsed && subtotal > 0) {
+    followDiscountAmount = Math.round(subtotal * 0.1 * 100) / 100;
+  }
+
+  let discountAmount = loyaltyDiscountAmount;
+  let discountLabel = loyaltyDiscountLabel;
+  if (followDiscountAmount > discountAmount) {
+    discountAmount = followDiscountAmount;
+    discountLabel = 'Instagram Follow Discount (10% off @tnf_hershechoco)';
+    followDiscountApplied = true;
   }
 
   const afterDiscount = Math.max(0, Math.round((subtotal - discountAmount) * 100) / 100);
@@ -697,6 +732,8 @@ export async function calculateDestinationQuote({
     shippingSaved,
     discountAmount,
     discountLabel,
+    followDiscountApplied,
+    followDiscountAlreadyUsed: igFollowAlreadyUsed,
     total,
     rewards
   };

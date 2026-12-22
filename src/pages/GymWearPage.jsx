@@ -310,12 +310,12 @@ export default function GymWearPage() {
           >
             <div className="gw-spine-socials">
               <a
-                href="https://www.instagram.com/hershechoco.tnf?dmpr=MWY5ZmJwODFuMTJjZA%3D%3D&utm_source=qr"
+                href="https://www.instagram.com/tnf_hershechoco/"
                 target="_blank"
                 rel="noreferrer"
                 className="gw-spine-link"
-                aria-label="Instagram (@hershechoco.tnf)"
-                title="Instagram (@hershechoco.tnf)"
+                aria-label="Instagram (@tnf_hershechoco)"
+                title="Instagram (@tnf_hershechoco)"
               >
                 <InstagramIcon className="gw-spine-social-svg" />
               </a>

@@ -1,6 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { formatCurrency, isGymWearProduct, useStore } from '../context/StoreContext';
+import {
+  OFFICIAL_INSTAGRAM_URL,
+  formatCurrency,
+  isGymWearProduct,
+  useStore
+} from '../context/StoreContext';
 import ProductShowcaseSection from '../components/ProductShowcaseSection';
+import { InstagramIcon } from '../components/SocialIcons';
 
 export default function ShopPage() {
   const {
@@ -10,6 +16,8 @@ export default function ShopPage() {
     navigate,
     wishlist,
     toggleWishlist,
+    igFollowUnlocked,
+    claimIgFollowDiscount,
     loadingStore
   } = useStore();
 
@@ -131,6 +139,31 @@ export default function ShopPage() {
   return (
     <div className="ecom-page shop-page eds-shop-page">
       <div className="eds-container">
+        <div className={`ig-follow-strip ${igFollowUnlocked ? 'is-unlocked' : ''}`}>
+          <div className="ig-follow-copy">
+            <strong>Follow @tnf_hershechoco &amp; Get 10% Off Your Order</strong>
+            <span>
+              {igFollowUnlocked
+                ? '10% Instagram follow discount unlocked — automatically applied at checkout.'
+                : 'Follow our official boutique Instagram to unlock an instant 10% checkout discount.'}
+            </span>
+          </div>
+          <a
+            href={OFFICIAL_INSTAGRAM_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="ig-follow-btn"
+            onClick={() => claimIgFollowDiscount()}
+          >
+            <InstagramIcon />
+            <span>
+              {igFollowUnlocked
+                ? 'Following @tnf_hershechoco · 10% Active'
+                : 'Follow @tnf_hershechoco · Get 10% Off'}
+            </span>
+          </a>
+        </div>
+
         {activeProduct ? (
           <ProductShowcaseSection
             product={activeProduct}

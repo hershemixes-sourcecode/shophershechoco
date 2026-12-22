@@ -17,6 +17,8 @@ const StoreContext = createContext(null);
 
 const CART_STORAGE_KEY = 'thrifts_fits_hershe_cart_v1';
 const WISHLIST_STORAGE_KEY = 'thrifts_fits_hershe_wishlist_v1';
+const IG_FOLLOW_STORAGE_KEY = 'tfh_ig_follow_10_v1';
+export const OFFICIAL_INSTAGRAM_URL = 'https://www.instagram.com/tnf_hershechoco/';
 
 function parsePriceNumber(val) {
   if (typeof val === 'number') return val;
@@ -139,7 +141,7 @@ export function StoreProvider({ children }) {
     telegramHandle: '@hershe_choco',
     telegramUrl: 'https://t.me/hershe_choco',
     facebookUrl: 'https://www.facebook.com/share/18eHLu4xwj/?mibextid=wwXIfr',
-    instagramUrl: 'https://www.instagram.com/hershechoco.tnf?dmpr=MWY5ZmJwODFuMTJjZA%3D%3D&utm_source=qr',
+    instagramUrl: 'https://www.instagram.com/tnf_hershechoco/',
     faqs: [],
     policies: {}
   });
@@ -227,6 +229,13 @@ export function StoreProvider({ children }) {
     }
   ]);
   const [loadingStore, setLoadingStore] = useState(true);
+  const [igFollowUnlocked, setIgFollowUnlocked] = useState(() => {
+    try {
+      return window.localStorage.getItem(IG_FOLLOW_STORAGE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
 
   const refreshStore = useCallback(async () => {
     try {
@@ -318,6 +327,16 @@ export function StoreProvider({ children }) {
       setToast(null);
     }, 3400);
   }, []);
+
+  const claimIgFollowDiscount = useCallback(() => {
+    setIgFollowUnlocked(true);
+    try {
+      window.localStorage.setItem(IG_FOLLOW_STORAGE_KEY, '1');
+    } catch {
+      // Ignore storage error
+    }
+    showToast('10% Instagram follow discount unlocked for @tnf_hershechoco!');
+  }, [showToast]);
 
   const toggleWishlist = useCallback(
     (productId) => {
@@ -524,6 +543,8 @@ export function StoreProvider({ children }) {
       setIsSearchOpen,
       quickViewProduct,
       setQuickViewProduct,
+      igFollowUnlocked,
+      claimIgFollowDiscount,
       toast,
       showToast
     }),
@@ -556,6 +577,8 @@ export function StoreProvider({ children }) {
       isCartOpen,
       isSearchOpen,
       quickViewProduct,
+      igFollowUnlocked,
+      claimIgFollowDiscount,
       toast,
       showToast
     ]

@@ -13302,3 +13302,97 @@ a {
     padding-top: 96px;
   }
 }
+
+/* ==========================================================================
+   INSTAGRAM FOLLOW 10% DISCOUNT STRIP (.ig-follow-strip)
+   ========================================================================== */
+.ig-follow-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(244, 203, 215, 0.28) 0%, #fffdf9 100%);
+  border: 1px solid rgba(68, 46, 42, 0.14);
+}
+
+.ig-follow-strip.is-unlocked {
+  background: linear-gradient(135deg, rgba(244, 203, 215, 0.42) 0%, #fef7ec 100%);
+  border-color: rgba(68, 46, 42, 0.24);
+}
+
+.ig-follow-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ig-follow-copy strong {
+  font-family: var(--font-nav-minimal);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--brand-noir);
+}
+
+.ig-follow-copy span {
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+}
+
+.ig-follow-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background-color: var(--brand-noir);
+  color: var(--brand-cream);
+  font-family: var(--font-nav-minimal);
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 180ms ease, transform 160ms ease;
+}
+
+.ig-follow-btn svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.ig-follow-btn:hover {
+  background-color: var(--brand-grey-brown);
+  transform: translateY(-1px);
+}
+
+.ig-follow-strip.is-unlocked .ig-follow-btn {
+  background-color: var(--brand-grey-brown);
+}
+
+.ck-ig-follow-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background-color: rgba(244, 203, 215, 0.24);
+  border: 1px solid rgba(68, 46, 42, 0.14);
+  font-size: 0.78rem;
+  color: var(--brand-grey-brown);
+}
+
+.ig-follow-btn.is-compact {
+  min-height: 34px;
+  padding: 0 14px;
+  font-size: 0.72rem;
+}

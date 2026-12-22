@@ -1,12 +1,14 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   NO_RETURN_POLICY_COPY,
+  OFFICIAL_INSTAGRAM_URL,
   formatCurrency,
   useStore
 } from '../context/StoreContext';
 import { attachFormValidationSync } from '../utils/formValidation';
 import { PaymentProviderLogo } from '../components/PaymentLogos';
 import ShippingBenefitsBar from '../components/ShippingBenefitsBar';
+import { InstagramIcon } from '../components/SocialIcons';
 
 function makeIdempotencyKey() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -66,6 +68,8 @@ export default function CheckoutPage() {
     paymentMethods: storePaymentMethods,
     clearCart,
     refreshStore,
+    igFollowUnlocked,
+    claimIgFollowDiscount,
     navigate,
     showToast
   } = useStore();
@@ -189,6 +193,7 @@ export default function CheckoutPage() {
             customerEmail: formData.customerEmail.trim(),
             customerPhone: formData.customerPhone.trim(),
             countryCode: formData.countryCode,
+            igFollowClaimed: Boolean(igFollowUnlocked),
             items: cart.map((item) => ({
               productId: item.productId,
               variationId: item.variationId,
@@ -223,7 +228,8 @@ export default function CheckoutPage() {
     cart,
     formData.customerEmail,
     formData.customerPhone,
-    formData.countryCode
+    formData.countryCode,
+    igFollowUnlocked
   ]);
 
   // Permitted payment methods filtered by destination country
@@ -273,7 +279,11 @@ export default function CheckoutPage() {
     discountConfig: rewardConfig
   };
 
-  const discountAmount = Number(quote?.discountAmount ?? 0);
+  const discountAmount = quote
+    ? Number(quote.discountAmount ?? 0)
+    : igFollowUnlocked
+      ? Math.round(cartSubtotal * 0.1 * 100) / 100
+      : 0;
   const shippingAvailable = formData.countryCode
     ? quote
       ? Boolean(quote.shippingAvailable)
@@ -490,6 +500,7 @@ export default function CheckoutPage() {
           paymentMethod: selectedMethodObj?.key || formData.paymentMethod,
           paymentReference: safeRef,
           policyAccepted: true,
+          igFollowClaimed: Boolean(igFollowUnlocked),
           items: cart.map((item) => ({
             productId: item.productId,
             variationId: item.variationId,
@@ -1514,6 +1525,26 @@ export default function CheckoutPage() {
                 <p className="promo-feedback is-error">{quoteError}</p>
               )}
 
+              {!igFollowUnlocked ? (
+                <div className="ck-ig-follow-box">
+                  <span>Follow <strong>@tnf_hershechoco</strong> to get 10% off your order</span>
+                  <a
+                    href={OFFICIAL_INSTAGRAM_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="ig-follow-btn is-compact"
+                    onClick={() => claimIgFollowDiscount()}
+                  >
+                    <InstagramIcon />
+                    <span>Follow · Get 10% Off</span>
+                  </a>
+                </div>
+              ) : quote?.followDiscountAlreadyUsed ? (
+                <div className="ck-ig-follow-box is-used">
+                  <span>@tnf_hershechoco 10% follow discount was already claimed on an earlier order.</span>
+                </div>
+              ) : null}
+
               <div className="cart-summary-lines checkout-totals-block">
                 <div className="cart-summary-line">
                   <span>Product Subtotal</span>
@@ -1541,8 +1572,11 @@ export default function CheckoutPage() {
                 <div className={`cart-summary-line ${discountAmount > 0 ? 'is-discount' : ''}`}>
                   <span>
                     {discountAmount > 0
-                      ? quote?.discountLabel || 'Loyalty Discount'
-                      : 'Loyalty Discount'}
+                      ? quote?.discountLabel ||
+                        (igFollowUnlocked
+                          ? 'Instagram Follow Discount (10% off @tnf_hershechoco)'
+                          : 'Loyalty Discount')
+                      : 'Discount'}
                   </span>
                   <span className="ck-nowrap-amount">
                     {discountAmount > 0

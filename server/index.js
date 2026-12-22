@@ -474,7 +474,7 @@ async function seedInitialData() {
         telegramHandle: '@hershe_choco',
         telegramUrl: 'https://t.me/hershe_choco',
         facebookUrl: 'https://www.facebook.com/share/18eHLu4xwj/?mibextid=wwXIfr',
-        instagramUrl: 'https://www.instagram.com/hershechoco.tnf?dmpr=MWY5ZmJwODFuMTJjZA%3D%3D&utm_source=qr',
+        instagramUrl: 'https://www.instagram.com/tnf_hershechoco/',
         faqs: [
           {
             q: 'How can I track my Thrifts & Fits by Hershe order?',
@@ -581,7 +581,8 @@ async function seedInitialData() {
           !parsedStore.contactPhone ||
           !parsedStore.telegramHandle ||
           !parsedStore.facebookUrl ||
-          String(parsedStore.instagramUrl || '').includes('_annefit_x')
+          String(parsedStore.instagramUrl || '').includes('_annefit_x') ||
+          String(parsedStore.instagramUrl || '').includes('hershechoco.tnf')
         ) {
           parsedStore.contactEmail = 'aeloveu1994@gmail.com';
           parsedStore.contactPhone = '+852 97664217';
@@ -589,8 +590,7 @@ async function seedInitialData() {
           parsedStore.telegramHandle = '@hershe_choco';
           parsedStore.telegramUrl = 'https://t.me/hershe_choco';
           parsedStore.facebookUrl = 'https://www.facebook.com/share/18eHLu4xwj/?mibextid=wwXIfr';
-          parsedStore.instagramUrl =
-            'https://www.instagram.com/hershechoco.tnf?dmpr=MWY5ZmJwODFuMTJjZA%3D%3D&utm_source=qr';
+          parsedStore.instagramUrl = 'https://www.instagram.com/tnf_hershechoco/';
           delete parsedStore.tiktokUrl;
           storeDirty = true;
         }
@@ -1296,6 +1296,7 @@ const server = http.createServer(async (req, res) => {
       const customerEmail = String(body.customerEmail || '').trim();
       const customerPhone = String(body.customerPhone || '').trim();
       const countryCode = normalizeCountryCode(body.countryCode);
+      const igFollowClaimed = Boolean(body.igFollowClaimed);
 
       let subtotal = 0;
       for (const reqItem of rawItems) {
@@ -1317,7 +1318,8 @@ const server = http.createServer(async (req, res) => {
         rewardConfig,
         shippingConfig,
         customerEmail,
-        customerPhone
+        customerPhone,
+        igFollowClaimed
       });
       const availablePaymentMethods = await getPublicPaymentMethods(quote.countryCode);
 
@@ -1378,6 +1380,7 @@ const server = http.createServer(async (req, res) => {
       const paymentMethod = String(body.paymentMethod || body.paymentMethodKey || '').trim();
       const paymentReference = String(body.paymentReference || '').trim();
       const addressSource = String(body.addressSource || 'manual').trim();
+      const igFollowClaimed = Boolean(body.igFollowClaimed);
       const rawItems = Array.isArray(body.items) ? body.items : [];
 
       if (!customerName || customerName.length < 2) {
@@ -1540,7 +1543,8 @@ const server = http.createServer(async (req, res) => {
             rewardConfig,
             shippingConfig,
             customerEmail,
-            customerPhone
+            customerPhone,
+            igFollowClaimed
           });
 
           if (!quote.shippingAvailable) {
@@ -1551,11 +1555,13 @@ const server = http.createServer(async (req, res) => {
           }
 
           const { discountAmount, shippingFee, shippingSaved, total, rewards } = quote;
-          const appliedCode = rewards.loyaltyDiscountUnlocked
+          const appliedCode = rewards.loyaltyDiscountUnlocked && !quote.followDiscountApplied
             ? 'AUTO-LOYALTY-10'
-            : rewards.freeShippingUnlocked
-              ? 'AUTO-FREESHIP-3'
-              : null;
+            : quote.followDiscountApplied
+              ? 'IG-FOLLOW-10'
+              : rewards.freeShippingUnlocked
+                ? 'AUTO-FREESHIP-3'
+                : null;
 
           const orderId = crypto.randomUUID();
           const referenceNumber = generateOrderRef();
@@ -1650,7 +1656,26 @@ const server = http.createServer(async (req, res) => {
             );
           }
 
-          if (rewards.loyaltyDiscountUnlocked && discountAmount > 0) {
+          if (quote.followDiscountApplied && discountAmount > 0) {
+            await tx.run(
+              `INSERT INTO reward_transactions (
+                id, customer_key, customer_email, customer_phone, order_id, order_ref,
+                reward_type, milestone_index, discount_amount, shipping_saved, status, note, created_at
+              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Applied', ?, ?)`,
+              createTransactionId(),
+              rewards.customerKey || cleanEmail || `phone:${cleanPhone}`,
+              cleanEmail,
+              cleanPhone,
+              orderId,
+              referenceNumber,
+              'ig_follow_10',
+              1,
+              discountAmount,
+              shippingSaved,
+              'Instagram Follow Discount (10% off @tnf_hershechoco)',
+              now
+            );
+          } else if (rewards.loyaltyDiscountUnlocked && discountAmount > 0) {
             const alreadyClaimed = await tx.get(
               `SELECT id FROM reward_transactions
                WHERE (customer_key = ? OR (? != '' AND LOWER(TRIM(customer_email)) = ?))

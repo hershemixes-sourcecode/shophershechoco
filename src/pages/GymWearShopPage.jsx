@@ -1,7 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { formatCurrency, isGymWearProduct, useStore } from '../context/StoreContext';
+import {
+  OFFICIAL_INSTAGRAM_URL,
+  formatCurrency,
+  isGymWearProduct,
+  useStore
+} from '../context/StoreContext';
 import GymWearChromeBar from '../components/GymWearChromeBar';
 import { CloseIcon, HeartIcon } from '../components/Icons';
+import { InstagramIcon } from '../components/SocialIcons';
 
 export default function GymWearShopPage() {
   const {
@@ -9,6 +15,8 @@ export default function GymWearShopPage() {
     addToCart,
     wishlist,
     toggleWishlist,
+    igFollowUnlocked,
+    claimIgFollowDiscount,
     navigate,
     loadingStore
   } = useStore();
@@ -119,6 +127,30 @@ export default function GymWearShopPage() {
 
       <section className="gw-shop-catalog" aria-label="Gym Wear Products">
         <div className="gw-shop-container">
+          <div className={`ig-follow-strip is-gym ${igFollowUnlocked ? 'is-unlocked' : ''}`}>
+            <div className="ig-follow-copy">
+              <strong>Follow @tnf_hershechoco &amp; Get 10% Off</strong>
+              <span>
+                {igFollowUnlocked
+                  ? '10% Instagram follow discount unlocked — applies automatically at checkout.'
+                  : 'Click Follow to open @tnf_hershechoco on Instagram and unlock 10% off your bag.'}
+              </span>
+            </div>
+            <a
+              href={OFFICIAL_INSTAGRAM_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="ig-follow-btn"
+              onClick={() => claimIgFollowDiscount()}
+            >
+              <InstagramIcon />
+              <span>
+                {igFollowUnlocked
+                  ? 'Following @tnf_hershechoco · 10% Active'
+                  : 'Follow @tnf_hershechoco · Get 10% Off'}
+              </span>
+            </a>
+          </div>
           {filteredGymProducts.length === 0 ? (
             <div className="gw-empty-placeholder">
               <h2>No matching Gym Wear pieces found</h2>

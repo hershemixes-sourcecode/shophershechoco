@@ -147,13 +147,13 @@ export default function ContactPage() {
                   <a
                     href={
                       storeInfo.instagramUrl ||
-                      'https://www.instagram.com/hershechoco.tnf?dmpr=MWY5ZmJwODFuMTJjZA%3D%3D&utm_source=qr'
+                      'https://www.instagram.com/tnf_hershechoco/'
                     }
                     target="_blank"
                     rel="noreferrer"
                     className="footer-social-icon-btn"
-                    aria-label="Instagram (@hershechoco.tnf)"
-                    title="Instagram (@hershechoco.tnf)"
+                    aria-label="Instagram (@tnf_hershechoco)"
+                    title="Instagram (@tnf_hershechoco)"
                   >
                     <InstagramIcon />
                   </a>
