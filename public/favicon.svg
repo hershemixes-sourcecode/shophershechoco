@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="wingUpper" x1="15%" y1="10%" x2="88%" y2="85%">
+      <stop offset="0%" stop-color="#fd8aff" />
+      <stop offset="32%" stop-color="#f920f8" />
+      <stop offset="72%" stop-color="#b300b0" />
+      <stop offset="100%" stop-color="#69006b" />
+    </linearGradient>
+    <linearGradient id="wingLower" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#ff6cff" />
+      <stop offset="48%" stop-color="#b300b0" />
+      <stop offset="100%" stop-color="#460047" />
+    </linearGradient>
+    <linearGradient id="facetSheen" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.88" />
+      <stop offset="45%" stop-color="#fd8aff" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#460047" stop-opacity="0.1" />
+    </linearGradient>
+    <linearGradient id="bodyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff0ff" />
+      <stop offset="45%" stop-color="#820082" />
+      <stop offset="100%" stop-color="#460047" />
+    </linearGradient>
+  </defs>
+
+  <!-- Left Forewing -->
+  <path
+    d="M61 54 C46 27, 17 17, 11 32 C6 46, 21 67, 57 65 Z"
+    fill="url(#wingUpper)"
+    stroke="#fff4ff"
+    stroke-width="3"
+    stroke-linejoin="round"
+  />
+  <!-- Left Forewing Facet -->
+  <polygon
+    points="58,56 26,30 16,42 54,62"
+    fill="url(#facetSheen)"
+  />
+
+  <!-- Left Hindwing -->
+  <path
+    d="M58 66 C34 68, 17 85, 25 100 C33 114, 54 102, 60 76 Z"
+    fill="url(#wingLower)"
+    stroke="#fff4ff"
+    stroke-width="3"
+    stroke-linejoin="round"
+  />
+  <!-- Left Hindwing Facet -->
+  <polygon
+    points="56,70 30,86 35,98 57,76"
+    fill="#ffd8ff"
+    fill-opacity="0.32"
+  />
+
+  <!-- Right Forewing -->
+  <path
+    d="M67 54 C82 27, 111 17, 117 32 C122 46, 107 67, 71 65 Z"
+    fill="url(#wingUpper)"
+    stroke="#fff4ff"
+    stroke-width="3"
+    stroke-linejoin="round"
+  />
+  <!-- Right Forewing Facet -->
+  <polygon
+    points="70,56 102,30 112,42 74,62"
+    fill="url(#facetSheen)"
+  />
+
+  <!-- Right Hindwing -->
+  <path
+    d="M70 66 C94 68, 111 85, 103 100 C95 114, 74 102, 68 76 Z"
+    fill="url(#wingLower)"
+    stroke="#fff4ff"
+    stroke-width="3"
+    stroke-linejoin="round"
+  />
+  <!-- Right Hindwing Facet -->
+  <polygon
+    points="72,70 98,86 93,98 71,76"
+    fill="#ffd8ff"
+    fill-opacity="0.32"
+  />
+
+  <!-- Antennae -->
+  <path
+    d="M62 43 C58 29, 50 22, 43 20 M66 43 C70 29, 78 22, 85 20"
+    fill="none"
+    stroke="#e99eff"
+    stroke-width="3.2"
+    stroke-linecap="round"
+  />
+  <circle cx="42" cy="20" r="3" fill="#ff6cff" stroke="#ffffff" stroke-width="1.4" />
+  <circle cx="86" cy="20" r="3" fill="#ff6cff" stroke="#ffffff" stroke-width="1.4" />
+
+  <!-- Sculpted Body -->
+  <rect
+    x="59"
+    y="40"
+    width="10"
+    height="44"
+    rx="5"
+    fill="url(#bodyGrad)"
+    stroke="#fff5ff"
+    stroke-width="2"
+  />
+
+  <!-- Crystal Sparkle Glint (positioned cleanly in upper-right open space) -->
+  <path
+    d="M111 10 L113.2 15.8 L119 18 L113.2 20.2 L111 26 L108.8 20.2 L103 18 L108.8 15.8 Z"
+    fill="#f920f8"
+    stroke="#ffffff"
+    stroke-width="1"
+  />
+</svg>
