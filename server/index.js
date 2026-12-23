@@ -2346,6 +2346,16 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+if (!fs.existsSync(path.join(DIST_DIR, 'index.html'))) {
+  try {
+    console.log('dist/index.html not found; building frontend bundle via Vite...');
+    const { build } = await import('vite');
+    await build({ root: ROOT_DIR });
+  } catch (buildErr) {
+    console.error('Automatic Vite build failed:', buildErr);
+  }
+}
+
 server.listen(PORT, HOST, () => {
   console.log(
     `Thrifts & Fits by Hershe server running on http://${HOST}:${PORT} (database: ${db.dialect})`
