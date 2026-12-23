@@ -35,7 +35,9 @@ fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 
 const db = await createDatabase();
 
-const PORT = Number(process.env.PORT || process.env.API_PORT || 3001);
+const RAW_PORT = String(process.env.PORT || process.env.API_PORT || '3001').trim();
+const IS_NUMERIC_PORT = /^\d+$/.test(RAW_PORT);
+const PORT = IS_NUMERIC_PORT ? Number(RAW_PORT) : RAW_PORT;
 const HOST = process.env.HOST || '0.0.0.0';
 const ADMIN_PASSCODE = process.env.ADMIN_PASSCODE || 'hershe2026';
 const STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || '';
@@ -1220,6 +1222,7 @@ const server = http.createServer(async (req, res) => {
       sendJson(res, 200, {
         status: 'ok',
         database: db.dialect,
+        ...(db.mysqlError ? { mysqlError: db.mysqlError } : {}),
         currency: 'HKD',
         timestamp: new Date().toISOString()
       });
@@ -2346,18 +2349,20 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-if (!fs.existsSync(path.join(DIST_DIR, 'index.html'))) {
-  try {
-    console.log('dist/index.html not found; building frontend bundle via Vite...');
-    const { build } = await import('vite');
-    await build({ root: ROOT_DIR });
-  } catch (buildErr) {
-    console.error('Automatic Vite build failed:', buildErr);
-  }
-}
-
-server.listen(PORT, HOST, () => {
+const onListening = () => {
   console.log(
-    `Thrifts & Fits by Hershe server running on http://${HOST}:${PORT} (database: ${db.dialect})`
+    `Thrifts & Fits by Hershe server running on ${IS_NUMERIC_PORT ? `http://${HOST}:${PORT}` : PORT} (database: ${db.dialect})`
   );
-});
+  if (!fs.existsSync(path.join(DIST_DIR, 'index.html'))) {
+    console.log('dist/index.html not found; building frontend bundle via Vite...');
+    import('vite')
+      .then(({ build }) => build({ root: ROOT_DIR }))
+      .catch((buildErr) => console.error('Automatic Vite build failed:', buildErr));
+  }
+};
+
+if (IS_NUMERIC_PORT) {
+  server.listen(PORT, HOST, onListening);
+} else {
+  server.listen(PORT, onListening);
+}

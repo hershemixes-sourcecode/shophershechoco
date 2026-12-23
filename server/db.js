@@ -377,7 +377,12 @@ function createSqliteAdapter() {
 
 async function createMysqlAdapter(mysqlCfg) {
   const pool = mysqlCfg.uri
-    ? mysql.createPool({ uri: mysqlCfg.uri, waitForConnections: true, connectionLimit: 10 })
+    ? mysql.createPool({
+        uri: mysqlCfg.uri,
+        waitForConnections: true,
+        connectionLimit: 10,
+        connectTimeout: 5000
+      })
     : mysql.createPool({
         host: mysqlCfg.host,
         port: mysqlCfg.port || 3306,
@@ -386,6 +391,7 @@ async function createMysqlAdapter(mysqlCfg) {
         password: mysqlCfg.password,
         waitForConnections: true,
         connectionLimit: 10,
+        connectTimeout: 5000,
         charset: 'utf8mb4'
       });
 
@@ -500,7 +506,15 @@ async function createMysqlAdapter(mysqlCfg) {
 export async function createDatabase() {
   const mysqlCfg = resolveMysqlConfig();
   if (mysqlCfg) {
-    return createMysqlAdapter(mysqlCfg);
+    try {
+      return await createMysqlAdapter(mysqlCfg);
+    } catch (err) {
+      const msg = err?.message || String(err);
+      console.error(`MySQL connection failed (${mysqlCfg.host || 'uri'}): ${msg}. Falling back to SQLite.`);
+      const sqlite = createSqliteAdapter();
+      sqlite.mysqlError = msg;
+      return sqlite;
+    }
   }
   return createSqliteAdapter();
 }
