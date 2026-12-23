@@ -33,7 +33,7 @@ const UPLOADS_DIR = path.join(PUBLIC_DIR, 'uploads');
 
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 
-const db = await createDatabase();
+let db;
 
 const RAW_PORT = String(process.env.PORT || process.env.API_PORT || '3001').trim();
 const IS_NUMERIC_PORT = /^\d+$/.test(RAW_PORT);
@@ -948,7 +948,16 @@ async function seedInitialData() {
   }
 }
 
-await seedInitialData();
+let dbReadyError = null;
+const dbReady = (async () => {
+  db = await createDatabase();
+  await seedInitialData();
+  return db;
+})().catch((err) => {
+  dbReadyError = err;
+  console.error('Database startup failed:', err);
+  throw err;
+});
 
 // ============================================================================
 // HELPERS & SERIALIZERS
@@ -1195,6 +1204,14 @@ const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
     const pathname = url.pathname;
     const method = req.method || 'GET';
+
+    if (pathname.startsWith('/api/')) {
+      if (dbReadyError) {
+        sendJson(res, 500, { error: dbReadyError.message || 'Database initialization failed' });
+        return;
+      }
+      await dbReady;
+    }
 
     // Serve uploaded files directly if requested on backend port
     if (method === 'GET' && pathname.startsWith('/uploads/')) {
@@ -2351,7 +2368,7 @@ const server = http.createServer(async (req, res) => {
 
 const onListening = () => {
   console.log(
-    `Thrifts & Fits by Hershe server running on ${IS_NUMERIC_PORT ? `http://${HOST}:${PORT}` : PORT} (database: ${db.dialect})`
+    `Thrifts & Fits by Hershe server running on ${IS_NUMERIC_PORT ? `http://${HOST}:${PORT}` : PORT} (database: ${db?.dialect || 'initializing'})`
   );
   if (!fs.existsSync(path.join(DIST_DIR, 'index.html'))) {
     console.log('dist/index.html not found; building frontend bundle via Vite...');
