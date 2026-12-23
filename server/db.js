@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DatabaseSync } from 'node:sqlite';
 import mysql from 'mysql2/promise';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -153,9 +152,10 @@ const MYSQL_SCHEMA_STATEMENTS = [
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`
 ];
 
-function createSqliteAdapter() {
+async function createSqliteAdapter() {
   fs.mkdirSync(DATA_DIR, { recursive: true });
   const DB_PATH = path.join(DATA_DIR, 'thrifts_fits.sqlite');
+  const { DatabaseSync } = await import('node:sqlite');
   const rawDb = new DatabaseSync(DB_PATH);
 
   rawDb.exec(`
@@ -511,10 +511,14 @@ export async function createDatabase() {
     } catch (err) {
       const msg = err?.message || String(err);
       console.error(`MySQL connection failed (${mysqlCfg.host || 'uri'}): ${msg}. Falling back to SQLite.`);
-      const sqlite = createSqliteAdapter();
-      sqlite.mysqlError = msg;
-      return sqlite;
+      try {
+        const sqlite = await createSqliteAdapter();
+        sqlite.mysqlError = msg;
+        return sqlite;
+      } catch (sqliteErr) {
+        throw new Error(`MySQL failed (${msg}) and SQLite fallback unavailable (${sqliteErr?.message || sqliteErr})`);
+      }
     }
   }
-  return createSqliteAdapter();
+  return await createSqliteAdapter();
 }

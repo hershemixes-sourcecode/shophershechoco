@@ -2361,7 +2361,7 @@ const onListening = () => {
   }
 };
 
-if (IS_NUMERIC_PORT) {
+if (IS_NUMERIC_PORT && HOST && HOST !== '0.0.0.0') {
   server.listen(PORT, HOST, onListening);
 } else {
   server.listen(PORT, onListening);
