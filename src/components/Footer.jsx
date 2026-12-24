@@ -288,36 +288,28 @@ export default function Footer() {
         <p>
           THRFTS &amp; FTS EST. 27 by Hershe Choco. All rights reserved. Prices listed in HKD.
         </p>
-        <div className="footer-bottom-meta">
-          {hasPolicy('privacy') && (
-            <button
-              type="button"
-              className="footer-bottom-link"
-              onClick={() => setActivePolicyKey('privacy')}
-            >
-              Privacy Policy
-            </button>
-          )}
-          {hasPolicy('terms') && (
-            <button
-              type="button"
-              className="footer-bottom-link"
-              onClick={() => setActivePolicyKey('terms')}
-            >
-              Terms &amp; Conditions
-            </button>
-          )}
-          <a
-            href="/admin"
-            className="footer-admin-link"
-            onClick={(e) => {
-              e.preventDefault();
-              navigate('/admin');
-            }}
-          >
-            Store Admin
-          </a>
-        </div>
+        {(hasPolicy('privacy') || hasPolicy('terms')) && (
+          <div className="footer-bottom-meta">
+            {hasPolicy('privacy') && (
+              <button
+                type="button"
+                className="footer-bottom-link"
+                onClick={() => setActivePolicyKey('privacy')}
+              >
+                Privacy Policy
+              </button>
+            )}
+            {hasPolicy('terms') && (
+              <button
+                type="button"
+                className="footer-bottom-link"
+                onClick={() => setActivePolicyKey('terms')}
+              >
+                Terms &amp; Conditions
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Policy Modal */}

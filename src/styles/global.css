@@ -6424,8 +6424,18 @@ a {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .site-footer {
+    padding: 44px 28px 24px;
+  }
+
   .footer-container {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 32px;
+  }
+
+  .footer-policy-strip {
+    margin-top: 26px;
+    padding-top: 16px;
   }
 
   .review-details-grid,
@@ -6678,9 +6688,84 @@ a {
 
   .form-grid-2,
   .form-grid-3,
-  .about-pillars-grid,
-  .footer-container {
+  .about-pillars-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .site-footer {
+    padding: 34px 18px 22px;
+  }
+
+  .footer-container {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
+    row-gap: 20px;
+  }
+
+  .footer-brand-col,
+  .footer-socials-col {
+    grid-column: 1 / -1;
+  }
+
+  .footer-logo-link {
+    margin-bottom: 10px;
+  }
+
+  .footer-logo-img {
+    width: 148px;
+  }
+
+  .footer-brand-desc,
+  .footer-newsletter-copy {
+    max-width: none;
+    font-size: 0.84rem;
+    line-height: 1.55;
+  }
+
+  .footer-col-heading {
+    margin: 0 0 8px;
+  }
+
+  .footer-links-list {
+    gap: 2px;
+  }
+
+  .footer-links-list a,
+  .footer-policy-btn {
+    min-height: 30px;
+    font-size: 0.83rem;
+  }
+
+  .footer-socials {
+    margin-top: 12px;
+    gap: 10px;
+  }
+
+  .footer-policy-strip {
+    margin-top: 20px;
+    padding-top: 14px;
+    font-size: 0.76rem;
+    line-height: 1.5;
+  }
+
+  .footer-bottom-bar {
+    margin-top: 14px;
+    padding-top: 14px;
+    gap: 10px;
+    font-size: 0.76rem;
+  }
+
+  .eds-sizes-row {
+    grid-template-columns: repeat(auto-fit, minmax(54px, 1fr));
+  }
+
+  .eds-swatches-row {
+    gap: 10px;
+  }
+
+  .eds-swatch-circle {
+    width: 34px;
+    height: 34px;
   }
 
   .pdp-purchase-controls {
@@ -7847,10 +7932,10 @@ a {
 @media (max-width: 1024px) {
   .hx-hero {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: clamp(16px, 3vh, 28px);
+    row-gap: clamp(16px, 2.8vh, 26px);
     column-gap: clamp(20px, 4vw, 40px);
     min-height: 0;
-    padding: 24px 28px 60px;
+    padding: 24px 28px 52px;
   }
 
   .hx-center {
@@ -7863,7 +7948,7 @@ a {
     align-self: auto;
     justify-content: flex-start;
     padding-top: 0;
-    gap: 18px;
+    gap: 16px;
   }
 
   .hx-side-right {
@@ -7871,8 +7956,8 @@ a {
   }
 
   .hx-visual {
-    width: min(100%, 520px);
-    padding: clamp(10px, 3.6%, 24px);
+    width: min(100%, 480px);
+    padding: clamp(10px, 3%, 20px);
   }
 
   .hx-headline {
@@ -7880,7 +7965,7 @@ a {
   }
 
   .hx-ed-headline {
-    font-size: clamp(2rem, 11.8cqi, 3rem);
+    font-size: clamp(1.95rem, 11.2cqi, 2.95rem);
   }
 }
 
@@ -7888,8 +7973,8 @@ a {
 @media (max-width: 639px) {
   .hx-hero {
     grid-template-columns: minmax(0, 1fr);
-    row-gap: 20px;
-    padding: 20px 20px 56px;
+    row-gap: 18px;
+    padding: 22px 18px 60px;
   }
 
   .hx-clouds-img {
@@ -7951,32 +8036,51 @@ a {
 
   .hx-palette-circles {
     justify-content: center;
+    gap: 10px;
+  }
+
+  .hx-palette-dot {
+    width: 22px;
+    height: 22px;
   }
 
   .hx-ed-headline {
-    font-size: clamp(2rem, 11.5cqi, 2.75rem);
+    font-size: clamp(1.75rem, 10.6cqi, 2.65rem);
+    line-height: 1;
   }
 
   .hx-ed-row--top,
   .hx-ed-row--bottom {
+    flex-direction: column;
+    align-items: center;
     justify-content: center;
-    flex-wrap: wrap;
-    gap: 8px 12px;
-    text-align: left;
+    gap: 6px;
+    text-align: center;
+  }
+
+  .hx-ed-row--bottom {
+    flex-direction: column-reverse;
+  }
+
+  .hx-ed-note {
+    max-width: 28ch;
   }
 
   .hx-headline {
-    font-size: clamp(1.85rem, 10.6cqi, 2.8rem);
+    font-size: clamp(1.8rem, 10.4cqi, 2.65rem);
   }
 
   .hx-lede {
-    max-width: 36ch;
+    max-width: 34ch;
     text-align: center;
+    font-size: 0.94rem;
+    line-height: 1.6;
   }
 
   .hx-actions {
     width: 100%;
     align-items: center;
+    margin-top: 16px;
   }
 
   .hx-btn-primary {
@@ -7985,11 +8089,12 @@ a {
 
   .hx-link-secondary {
     justify-content: center;
+    min-height: 44px;
   }
 
   .hx-visual {
-    width: min(100%, 400px);
-    padding: clamp(8px, 3%, 18px);
+    width: min(100%, 380px);
+    padding: clamp(6px, 2.5%, 14px);
   }
 }
 
@@ -8028,12 +8133,21 @@ a {
 /* Very narrow phones */
 @media (max-width: 360px) {
   .hx-hero {
-    padding-inline: 16px;
+    padding: 18px 14px 56px;
+  }
+
+  .hx-visual {
+    width: 100%;
+    padding: 6px;
   }
 
   .hx-btn-primary {
-    padding-inline: 20px;
-    letter-spacing: 0.1em;
+    padding-inline: 18px;
+    letter-spacing: 0.08em;
+  }
+
+  .hx-signature-role {
+    letter-spacing: 0.18em;
   }
 
   .ix-cta {
@@ -9245,16 +9359,19 @@ a {
 }
 
 .he-email-input {
-  flex: 1;
+  flex: 1 1 auto;
+  width: 100%;
   min-width: 0;
-  height: 44px;
-  padding: 0 16px;
+  min-height: 48px;
+  height: 48px;
+  padding: 0 18px;
   border-radius: 999px;
   border: 1px solid rgba(68, 46, 42, 0.24);
   background-color: #ffffff;
   color: #161114;
   font: inherit;
-  font-size: 0.88rem;
+  font-size: 0.94rem;
+  line-height: 1.4;
   transition:
     border-color 180ms ease,
     box-shadow 180ms ease;
@@ -9271,13 +9388,14 @@ a {
 }
 
 .he-subscribe-btn {
-  height: 44px;
-  padding: 0 22px;
+  min-height: 48px;
+  height: 48px;
+  padding: 0 24px;
   border-radius: 999px;
   background-color: #442e2a;
   color: #fef7ec;
   font-family: var(--font-nav-minimal);
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -9320,10 +9438,39 @@ a {
   filter: drop-shadow(0 10px 20px rgba(68, 46, 42, 0.14));
 }
 
+@media (max-width: 1060px) {
+  .he-inner {
+    grid-template-columns: minmax(0, 1.05fr) minmax(300px, 0.95fr);
+    gap: 28px;
+  }
+
+  .he-input-row {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .he-email-input {
+    flex: none;
+    width: 100%;
+    height: 48px;
+    min-height: 48px;
+  }
+
+  .he-subscribe-btn {
+    width: 100%;
+    height: 48px;
+    min-height: 48px;
+  }
+}
+
 @media (max-width: 860px) {
+  .he-section {
+    padding: 44px 20px;
+  }
+
   .he-inner {
     grid-template-columns: minmax(0, 1fr);
-    gap: 28px;
+    gap: 24px;
   }
 
   .he-line--indent {
@@ -9331,13 +9478,33 @@ a {
   }
 }
 
-@media (max-width: 520px) {
+@media (max-width: 640px) {
+  .he-section {
+    padding: 38px 16px;
+  }
+
+  .he-newsletter-col {
+    padding: 20px 18px;
+    border-radius: 18px;
+  }
+
   .he-input-row {
     flex-direction: column;
+    gap: 10px;
+  }
+
+  .he-email-input {
+    flex: none;
+    width: 100%;
+    height: 48px;
+    min-height: 48px;
+    font-size: 16px;
   }
 
   .he-subscribe-btn {
     width: 100%;
+    height: 48px;
+    min-height: 48px;
   }
 }
 
