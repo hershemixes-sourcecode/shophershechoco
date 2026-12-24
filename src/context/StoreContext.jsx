@@ -18,6 +18,8 @@ const StoreContext = createContext(null);
 const CART_STORAGE_KEY = 'thrifts_fits_hershe_cart_v1';
 const WISHLIST_STORAGE_KEY = 'thrifts_fits_hershe_wishlist_v1';
 const IG_FOLLOW_STORAGE_KEY = 'tfh_ig_follow_10_v1';
+const STORE_SYNC_CHANNEL = 'tfh_store_sync_v1';
+const STORE_SYNC_STORAGE_KEY = 'tfh_store_sync_ts';
 export const OFFICIAL_INSTAGRAM_URL = 'https://www.instagram.com/tnf_hershechoco/';
 
 function parsePriceNumber(val) {
@@ -237,9 +239,9 @@ export function StoreProvider({ children }) {
     }
   });
 
-  const refreshStore = useCallback(async () => {
+  const refreshStore = useCallback(async ({ broadcast = false } = {}) => {
     try {
-      const res = await fetch('/api/store');
+      const res = await fetch('/api/store', { cache: 'no-store' });
       if (!res.ok) throw new Error('Failed to load store data');
       const data = await res.json();
       if (data.storeInfo) setStoreInfo(data.storeInfo);
@@ -248,6 +250,9 @@ export function StoreProvider({ children }) {
       }
       if (Array.isArray(data.products)) {
         setProducts(data.products);
+        setQuickViewProduct((cur) =>
+          cur ? data.products.find((p) => p.id === cur.id) || null : null
+        );
       }
       if (Array.isArray(data.promotions)) {
         setPromotions(data.promotions);
@@ -264,6 +269,22 @@ export function StoreProvider({ children }) {
       if (Array.isArray(data.paymentMethods)) {
         setPaymentMethods(data.paymentMethods);
       }
+      if (broadcast) {
+        try {
+          window.localStorage.setItem(STORE_SYNC_STORAGE_KEY, String(Date.now()));
+        } catch {
+          // Ignore storage errors
+        }
+        try {
+          if (typeof window.BroadcastChannel === 'function') {
+            const ch = new window.BroadcastChannel(STORE_SYNC_CHANNEL);
+            ch.postMessage({ type: 'store-updated', ts: Date.now() });
+            ch.close();
+          }
+        } catch {
+          // Ignore BroadcastChannel errors
+        }
+      }
     } catch {
       // Keep fallback seed inventory if API temporarily unreachable
     } finally {
@@ -273,6 +294,56 @@ export function StoreProvider({ children }) {
 
   useEffect(() => {
     refreshStore();
+
+    const onVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        refreshStore();
+      }
+    };
+
+    const onStorage = (ev) => {
+      if (ev.key === STORE_SYNC_STORAGE_KEY) {
+        refreshStore();
+      }
+    };
+
+    let channel = null;
+    try {
+      if (typeof window.BroadcastChannel === 'function') {
+        channel = new window.BroadcastChannel(STORE_SYNC_CHANNEL);
+        channel.onmessage = (ev) => {
+          if (ev?.data?.type === 'store-updated') {
+            refreshStore();
+          }
+        };
+      }
+    } catch {
+      channel = null;
+    }
+
+    const pollTimer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        refreshStore();
+      }
+    }, 15000);
+
+    window.addEventListener('focus', onVisibilityOrFocus);
+    document.addEventListener('visibilitychange', onVisibilityOrFocus);
+    window.addEventListener('storage', onStorage);
+
+    return () => {
+      window.clearInterval(pollTimer);
+      window.removeEventListener('focus', onVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', onVisibilityOrFocus);
+      window.removeEventListener('storage', onStorage);
+      if (channel) {
+        try {
+          channel.close();
+        } catch {
+          // Ignore
+        }
+      }
+    };
   }, [refreshStore]);
 
   // Persistent Shopping Cart
@@ -464,26 +535,41 @@ export function StoreProvider({ children }) {
     setCart([]);
   }, []);
 
-  // Reconcile cart item prices/names with live catalog updates
+  // Reconcile cart item prices, names, images & stock with live catalog updates
   const enrichedCart = useMemo(() => {
-    return cart.map((item) => {
-      const liveProd = products.find((p) => p.id === item.productId);
-      const maxStock = getAvailableStock(item.productId, item.variationId);
-      const unitPrice = liveProd ? liveProd.priceNumber : Number(item.price || 0);
-      const colMeta = getCollectionMeta(liveProd || item);
-      return {
-        ...item,
-        name: liveProd ? liveProd.fullName || liveProd.name : item.name,
-        slug: liveProd ? liveProd.slug : item.slug,
-        categoryKey: liveProd ? liveProd.categoryKey : item.categoryKey || '',
-        collectionKey: colMeta.collectionKey,
-        collectionLabel: colMeta.collectionLabel,
-        price: unitPrice,
-        maxStock,
-        lineTotal: Math.round(unitPrice * item.quantity * 100) / 100
-      };
-    });
-  }, [cart, products, getAvailableStock]);
+    return cart
+      .map((item) => {
+        const liveProd = products.find((p) => p.id === item.productId);
+        if (!loadingStore && (!liveProd || liveProd.isArchived)) {
+          return null;
+        }
+        const liveVar =
+          liveProd && Array.isArray(liveProd.variations) && liveProd.variations.length > 0
+            ? liveProd.variations.find((v) => v.id === item.variationId) ||
+              liveProd.variations[0]
+            : null;
+        const maxStock = getAvailableStock(item.productId, item.variationId);
+        const unitPrice = liveProd ? liveProd.priceNumber : Number(item.price || 0);
+        const colMeta = getCollectionMeta(liveProd || item);
+        const qty =
+          maxStock > 0 ? Math.min(item.quantity, maxStock) : item.quantity;
+        return {
+          ...item,
+          name: liveProd ? liveProd.fullName || liveProd.name : item.name,
+          slug: liveProd ? liveProd.slug : item.slug,
+          categoryKey: liveProd ? liveProd.categoryKey : item.categoryKey || '',
+          collectionKey: colMeta.collectionKey,
+          collectionLabel: colMeta.collectionLabel,
+          variationName: liveVar ? liveVar.name : item.variationName,
+          image: liveVar?.image || liveProd?.image || item.image,
+          price: unitPrice,
+          maxStock,
+          quantity: qty,
+          lineTotal: Math.round(unitPrice * qty * 100) / 100
+        };
+      })
+      .filter(Boolean);
+  }, [cart, products, loadingStore, getAvailableStock]);
 
   const cartCount = useMemo(
     () => enrichedCart.reduce((sum, item) => sum + item.quantity, 0),
