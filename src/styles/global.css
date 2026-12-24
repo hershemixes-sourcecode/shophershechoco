@@ -7319,27 +7319,9 @@ a {
 
 .hx-side-left {
   text-align: left;
-  align-self: stretch;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: clamp(20px, 3vh, 36px);
-  padding-top: clamp(6px, 1.5vh, 18px);
-}
-
-.hx-palette-circles {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.hx-palette-dot {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  border: 1.5px solid rgba(68, 46, 42, 0.28);
-  box-shadow: 0 2px 8px rgba(68, 46, 42, 0.12);
-  flex-shrink: 0;
+  justify-content: center;
 }
 
 .hx-ed-lockup {
@@ -8032,16 +8014,6 @@ a {
   .hx-side-right {
     text-align: center;
     align-items: center;
-  }
-
-  .hx-palette-circles {
-    justify-content: center;
-    gap: 10px;
-  }
-
-  .hx-palette-dot {
-    width: 22px;
-    height: 22px;
   }
 
   .hx-ed-headline {

@@ -1,13 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useStore } from '../context/StoreContext';
 
-const BRAND_SWATCHES = [
-  { name: 'Grey Brown', hex: '#442e2a' },
-  { name: 'Cream', hex: '#fef7ec' },
-  { name: 'Blush', hex: '#f4cbd7' },
-  { name: 'Noir', hex: '#070e0e' }
-];
-
 function prefersReducedMotion() {
   return (
     typeof window !== 'undefined' &&
@@ -182,22 +175,8 @@ export default function HeroSection({ introRevealed = true }) {
         </div>
       </div>
 
-      {/* Left Side: Upper Brand Color Circles + Lower Editorial Serif Typography */}
+      {/* Left Side: Editorial Serif Typography */}
       <div className="hx-side hx-side-left">
-        <div
-          className="hx-palette-circles"
-          aria-label="Official brand color palette"
-        >
-          {BRAND_SWATCHES.map((swatch) => (
-            <span
-              key={swatch.hex}
-              className="hx-palette-dot"
-              title={`${swatch.name} (${swatch.hex})`}
-              style={{ backgroundColor: swatch.hex }}
-            />
-          ))}
-        </div>
-
         <div className="hx-ed-lockup">
           <h1 id="hx-headline" className="hx-ed-headline">
             <span className="hx-ed-row hx-ed-row--top">
