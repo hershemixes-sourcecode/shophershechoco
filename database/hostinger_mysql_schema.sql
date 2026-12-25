@@ -90,7 +90,27 @@ CREATE TABLE IF NOT EXISTS orders (
   qualifying_orders_at_checkout INT NOT NULL DEFAULT 0,
   payment_method_key VARCHAR(60) NOT NULL DEFAULT '',
   currency VARCHAR(16) NOT NULL DEFAULT 'HKD',
-  policy_accepted TINYINT(1) NOT NULL DEFAULT 0
+  policy_accepted TINYINT(1) NOT NULL DEFAULT 0,
+  payment_proof_image LONGTEXT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS payment_transactions (
+  id VARCHAR(120) PRIMARY KEY,
+  order_id VARCHAR(120) NOT NULL,
+  order_ref VARCHAR(120) NOT NULL,
+  customer_name VARCHAR(255) NOT NULL,
+  customer_email VARCHAR(255) NOT NULL,
+  payment_method_key VARCHAR(60) NOT NULL,
+  payment_method_label VARCHAR(120) NOT NULL,
+  amount_hkd DOUBLE NOT NULL,
+  currency VARCHAR(16) NOT NULL DEFAULT 'HKD',
+  payment_reference VARCHAR(191) NOT NULL DEFAULT '',
+  proof_image_data LONGTEXT NULL,
+  status VARCHAR(80) NOT NULL DEFAULT 'Pending Verification',
+  verified_by_admin TINYINT(1) NOT NULL DEFAULT 0,
+  notes TEXT NULL,
+  created_at VARCHAR(40) NOT NULL,
+  updated_at VARCHAR(40) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS inquiries (

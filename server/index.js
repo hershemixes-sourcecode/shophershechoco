@@ -1087,6 +1087,7 @@ function formatOrderRow(row) {
     paymentMethodKey: row.payment_method_key || '',
     paymentMethod: row.payment_method,
     paymentReference: row.payment_reference,
+    paymentProofImage: row.payment_proof_image || '',
     paymentStatus: row.payment_status,
     orderStatus: row.order_status,
     createdAt: row.created_at,
@@ -1398,10 +1399,28 @@ const server = http.createServer(async (req, res) => {
       const customerPhone = String(body.customerPhone || '').trim();
       const orderNotes = String(body.orderNotes || '').trim();
       const paymentMethod = String(body.paymentMethod || body.paymentMethodKey || '').trim();
-      const paymentReference = String(body.paymentReference || '').trim();
+      const rawPaymentReference = String(body.paymentReference || '').trim();
+      const rawProofImage = String(body.paymentProofImage || '').trim();
       const addressSource = String(body.addressSource || 'manual').trim();
       const igFollowClaimed = Boolean(body.igFollowClaimed);
       const rawItems = Array.isArray(body.items) ? body.items : [];
+
+      let paymentProofImage = '';
+      if (rawProofImage) {
+        if (!/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/i.test(rawProofImage)) {
+          sendJson(res, 400, {
+            error: 'Unsupported payment screenshot format. Please upload a PNG, JPG, or WebP image.'
+          });
+          return;
+        }
+        if (rawProofImage.length > 4 * 1024 * 1024) {
+          sendJson(res, 400, {
+            error: 'Payment screenshot file is too large. Please upload an image under 3 MB.'
+          });
+          return;
+        }
+        paymentProofImage = rawProofImage;
+      }
 
       if (!customerName || customerName.length < 2) {
         sendJson(res, 400, { error: 'Please provide your full name.' });
@@ -1456,12 +1475,14 @@ const server = http.createServer(async (req, res) => {
         });
         return;
       }
-      if (chosenMethod.requiresReference && paymentReference.length < 6) {
+      if (chosenMethod.requiresReference && !paymentProofImage) {
         sendJson(res, 400, {
-          error: `Please enter the valid transaction reference number for ${chosenMethod.label}.`
+          error: `Please upload your payment confirmation screenshot for ${chosenMethod.label}.`
         });
         return;
       }
+      const paymentReference =
+        rawPaymentReference || (paymentProofImage ? 'SCREENSHOT-PROOF' : '');
 
       let createdOrder = null;
 
@@ -1590,7 +1611,7 @@ const server = http.createServer(async (req, res) => {
           const initialPaymentStatus =
             paymentMethod === 'cod'
               ? 'Pending Payment'
-              : chosenMethod.requiresReference
+              : chosenMethod.requiresReference || paymentProofImage
                 ? 'Pending Verification'
                 : 'Pending Payment';
 
@@ -1615,9 +1636,10 @@ const server = http.createServer(async (req, res) => {
               country_code, destination_zone, validated_address_json,
               order_notes, items_json, subtotal, discount_code, discount_amount, shipping_fee, total,
               reward_tier, reward_summary, qualifying_orders_at_checkout, currency, policy_accepted,
-              payment_method_key, payment_method, payment_reference, payment_status, order_status, created_at, updated_at
+              payment_method_key, payment_method, payment_reference, payment_proof_image,
+              payment_status, order_status, created_at, updated_at
             ) VALUES (
-              ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+              ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
             )`,
             orderId,
             referenceNumber,
@@ -1647,8 +1669,36 @@ const server = http.createServer(async (req, res) => {
             paymentMethod,
             chosenMethod.label,
             paymentReference,
+            paymentProofImage,
             initialPaymentStatus,
             initialOrderStatus,
+            now,
+            now
+          );
+
+          await tx.run(
+            `INSERT INTO payment_transactions (
+              id, order_id, order_ref, customer_name, customer_email,
+              payment_method_key, payment_method_label, amount_hkd, currency,
+              payment_reference, proof_image_data, status, verified_by_admin,
+              notes, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'HKD', ?, ?, ?, 0, ?, ?, ?)`,
+            `ptx-${crypto.randomBytes(6).toString('hex')}`,
+            orderId,
+            referenceNumber,
+            customerName,
+            customerEmail,
+            paymentMethod,
+            chosenMethod.label,
+            total,
+            paymentReference,
+            paymentProofImage,
+            initialPaymentStatus,
+            paymentProofImage
+              ? 'Customer uploaded screenshot proof of payment.'
+              : paymentMethod === 'cod'
+                ? 'Cash on Delivery (HK) to be collected on delivery.'
+                : 'Awaiting payment confirmation.',
             now,
             now
           );
@@ -1823,6 +1873,12 @@ const server = http.createServer(async (req, res) => {
               new Date().toISOString(),
               row.id
             );
+            await db.run(
+              'UPDATE payment_transactions SET status = ?, updated_at = ? WHERE order_id = ?',
+              'Paid',
+              new Date().toISOString(),
+              row.id
+            );
             row.payment_status = 'Paid';
             row.order_status = 'Payment Confirmed';
           }
@@ -1938,6 +1994,9 @@ const server = http.createServer(async (req, res) => {
         const rewardTransactions = await db.all(
           'SELECT * FROM reward_transactions ORDER BY created_at DESC LIMIT 120'
         );
+        const paymentTransactions = await db.all(
+          'SELECT * FROM payment_transactions ORDER BY created_at DESC LIMIT 150'
+        );
 
         // Build live customer reward profiles from orders table
         const customerMap = new Map();
@@ -1992,6 +2051,7 @@ const server = http.createServer(async (req, res) => {
           shippingConfig,
           customerRewards,
           rewardTransactions,
+          paymentTransactions,
           supportedCountries: SUPPORTED_COUNTRIES,
           currency: 'HKD',
           storeInfo: await getSetting('store_info', {}),
@@ -2220,6 +2280,13 @@ const server = http.createServer(async (req, res) => {
             'UPDATE orders SET order_status = ?, payment_status = ?, updated_at = ? WHERE id = ?',
             nextOrderStatus,
             nextPaymentStatus,
+            new Date().toISOString(),
+            orderId
+          );
+          await tx.run(
+            'UPDATE payment_transactions SET status = ?, verified_by_admin = ?, updated_at = ? WHERE order_id = ?',
+            nextPaymentStatus,
+            nextPaymentStatus === 'Paid' ? 1 : 0,
             new Date().toISOString(),
             orderId
           );

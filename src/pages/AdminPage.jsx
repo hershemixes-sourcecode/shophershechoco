@@ -142,6 +142,7 @@ export default function AdminPage() {
   const [settingsRewards, setSettingsRewards] = useState(null);
   const [settingsShipping, setSettingsShipping] = useState(null);
   const [savingSettings, setSavingSettings] = useState(false);
+  const [previewProof, setPreviewProof] = useState(null);
 
   const loginId = useId();
   const drawerHeadingId = useId();
@@ -458,6 +459,7 @@ export default function AdminPage() {
   const categories = overview?.categories || [];
   const customerRewards = overview?.customerRewards || [];
   const rewardTransactions = overview?.rewardTransactions || [];
+  const paymentTransactions = overview?.paymentTransactions || [];
   const inquiries = overview?.inquiries || [];
   const subscribers = overview?.subscribers || [];
 
@@ -1098,6 +1100,29 @@ export default function AdminPage() {
                             Ref #: <code>{order.paymentReference}</code>
                           </p>
                         )}
+                        {order.paymentProofImage && (
+                          <div className="admin-proof-box">
+                            <span className="admin-proof-label">Payment Proof Screenshot:</span>
+                            <button
+                              type="button"
+                              className="admin-proof-thumb-btn"
+                              onClick={() =>
+                                setPreviewProof({
+                                  ref: order.referenceNumber,
+                                  method: order.paymentMethod,
+                                  total: order.total,
+                                  src: order.paymentProofImage
+                                })
+                              }
+                            >
+                              <img
+                                src={order.paymentProofImage}
+                                alt={`Payment proof for ${order.referenceNumber}`}
+                              />
+                              <span>View Full Screenshot</span>
+                            </button>
+                          </div>
+                        )}
                         <div className="admin-inline-controls">
                           <label className="filter-mini-label">
                             Payment Status
@@ -1170,6 +1195,86 @@ export default function AdminPage() {
                 ))}
               </div>
             )}
+
+            <div className="admin-sub-box admin-payment-ledger-box">
+              <h4>Saved Payment Transactions Ledger ({paymentTransactions.length})</h4>
+              {paymentTransactions.length === 0 ? (
+                <p className="admin-empty-msg">
+                  No payment transactions saved yet.
+                </p>
+              ) : (
+                <div className="admin-table-wrap">
+                  <table className="admin-data-table">
+                    <thead>
+                      <tr>
+                        <th>Order Ref</th>
+                        <th>Customer</th>
+                        <th>Method</th>
+                        <th>Amount</th>
+                        <th>Ref #</th>
+                        <th>Proof Image</th>
+                        <th>Status</th>
+                        <th>Recorded At</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {paymentTransactions.map((ptx) => (
+                        <tr key={ptx.id}>
+                          <td>
+                            <code>{ptx.order_ref}</code>
+                          </td>
+                          <td>
+                            <strong>{ptx.customer_name}</strong>
+                            <div className="admin-cat-sub">{ptx.customer_email}</div>
+                          </td>
+                          <td>{ptx.payment_method_label}</td>
+                          <td className="admin-tabular">
+                            <strong>{formatCurrency(ptx.amount_hkd)}</strong>
+                          </td>
+                          <td>
+                            <code>{ptx.payment_reference || '—'}</code>
+                          </td>
+                          <td>
+                            {ptx.proof_image_data ? (
+                              <button
+                                type="button"
+                                className="admin-proof-mini-btn"
+                                onClick={() =>
+                                  setPreviewProof({
+                                    ref: ptx.order_ref,
+                                    method: ptx.payment_method_label,
+                                    total: ptx.amount_hkd,
+                                    src: ptx.proof_image_data
+                                  })
+                                }
+                              >
+                                <img
+                                  src={ptx.proof_image_data}
+                                  alt={`Receipt for ${ptx.order_ref}`}
+                                  width="36"
+                                  height="36"
+                                />
+                                <span>Inspect</span>
+                              </button>
+                            ) : (
+                              <span className="admin-cat-sub">No upload</span>
+                            )}
+                          </td>
+                          <td>
+                            <span
+                              className={`admin-pill is-${getPaymentStatusTone(ptx.status)}`}
+                            >
+                              {ptx.status}
+                            </span>
+                          </td>
+                          <td>{new Date(ptx.created_at).toLocaleString()}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
           </section>
         )}
 
@@ -2568,6 +2673,45 @@ export default function AdminPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* PAYMENT PROOF SCREENSHOT LIGHTBOX */}
+      {previewProof && (
+        <div
+          className="admin-proof-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Payment proof screenshot for ${previewProof.ref}`}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setPreviewProof(null);
+          }}
+        >
+          <div className="admin-proof-modal-card">
+            <div className="admin-drawer-header">
+              <div>
+                <span className="admin-drawer-kicker">{previewProof.method}</span>
+                <h3 className="admin-drawer-title">
+                  Proof · {previewProof.ref} ({formatCurrency(previewProof.total)})
+                </h3>
+              </div>
+              <button
+                type="button"
+                className="admin-drawer-close"
+                aria-label="Close payment screenshot"
+                onClick={() => setPreviewProof(null)}
+              >
+                <CloseIcon />
+              </button>
+            </div>
+            <div className="admin-proof-modal-body">
+              <img
+                src={previewProof.src}
+                alt={`Full payment proof for ${previewProof.ref}`}
+                className="admin-proof-full-img"
+              />
+            </div>
           </div>
         </div>
       )}

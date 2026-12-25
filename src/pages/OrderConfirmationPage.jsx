@@ -192,6 +192,18 @@ export default function OrderConfirmationPage({ referenceNumber }) {
                   </dd>
                 </div>
               )}
+              {order.paymentProofImage && (
+                <div>
+                  <dt>Payment Proof Screenshot</dt>
+                  <dd>
+                    <img
+                      src={order.paymentProofImage}
+                      alt="Submitted payment confirmation screenshot"
+                      className="confirmation-proof-thumb"
+                    />
+                  </dd>
+                </div>
+              )}
               <div>
                 <dt>Recipient</dt>
                 <dd>

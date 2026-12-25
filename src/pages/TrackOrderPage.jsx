@@ -223,6 +223,21 @@ export default function TrackOrderPage() {
                 <p className="review-note-line">
                   Payment Method: {order.paymentMethod}
                 </p>
+                {order.paymentReference && (
+                  <p className="review-note-line">
+                    Reference: <code>{order.paymentReference}</code>
+                  </p>
+                )}
+                {order.paymentProofImage && (
+                  <div className="track-proof-preview">
+                    <span className="review-note-line">Saved Proof of Payment:</span>
+                    <img
+                      src={order.paymentProofImage}
+                      alt="Saved payment confirmation screenshot"
+                      className="confirmation-proof-thumb"
+                    />
+                  </div>
+                )}
               </div>
 
               <div>

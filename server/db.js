@@ -115,7 +115,27 @@ const MYSQL_SCHEMA_STATEMENTS = [
     qualifying_orders_at_checkout INT NOT NULL DEFAULT 0,
     payment_method_key VARCHAR(60) NOT NULL DEFAULT '',
     currency VARCHAR(16) NOT NULL DEFAULT 'HKD',
-    policy_accepted TINYINT(1) NOT NULL DEFAULT 0
+    policy_accepted TINYINT(1) NOT NULL DEFAULT 0,
+    payment_proof_image LONGTEXT NULL
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+
+  `CREATE TABLE IF NOT EXISTS payment_transactions (
+    id VARCHAR(120) PRIMARY KEY,
+    order_id VARCHAR(120) NOT NULL,
+    order_ref VARCHAR(120) NOT NULL,
+    customer_name VARCHAR(255) NOT NULL,
+    customer_email VARCHAR(255) NOT NULL,
+    payment_method_key VARCHAR(60) NOT NULL,
+    payment_method_label VARCHAR(120) NOT NULL,
+    amount_hkd DOUBLE NOT NULL,
+    currency VARCHAR(16) NOT NULL DEFAULT 'HKD',
+    payment_reference VARCHAR(191) NOT NULL DEFAULT '',
+    proof_image_data LONGTEXT NULL,
+    status VARCHAR(80) NOT NULL DEFAULT 'Pending Verification',
+    verified_by_admin TINYINT(1) NOT NULL DEFAULT 0,
+    notes TEXT NULL,
+    created_at VARCHAR(40) NOT NULL,
+    updated_at VARCHAR(40) NOT NULL
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
 
   `CREATE TABLE IF NOT EXISTS inquiries (
@@ -277,6 +297,25 @@ async function createSqliteAdapter() {
       created_at TEXT NOT NULL,
       UNIQUE(order_id, reward_type)
     );
+
+    CREATE TABLE IF NOT EXISTS payment_transactions (
+      id TEXT PRIMARY KEY,
+      order_id TEXT NOT NULL,
+      order_ref TEXT NOT NULL,
+      customer_name TEXT NOT NULL,
+      customer_email TEXT NOT NULL,
+      payment_method_key TEXT NOT NULL,
+      payment_method_label TEXT NOT NULL,
+      amount_hkd REAL NOT NULL,
+      currency TEXT NOT NULL DEFAULT 'HKD',
+      payment_reference TEXT NOT NULL DEFAULT '',
+      proof_image_data TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'Pending Verification',
+      verified_by_admin INTEGER NOT NULL DEFAULT 0,
+      notes TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
   `);
 
   const cols = new Set(rawDb.prepare('PRAGMA table_info(orders)').all().map((c) => c.name));
@@ -289,7 +328,8 @@ async function createSqliteAdapter() {
     ['qualifying_orders_at_checkout', 'INTEGER NOT NULL DEFAULT 0'],
     ['payment_method_key', "TEXT NOT NULL DEFAULT ''"],
     ['currency', "TEXT NOT NULL DEFAULT 'HKD'"],
-    ['policy_accepted', 'INTEGER NOT NULL DEFAULT 0']
+    ['policy_accepted', 'INTEGER NOT NULL DEFAULT 0'],
+    ['payment_proof_image', "TEXT NOT NULL DEFAULT ''"]
   ];
   for (const [col, def] of addOrderCols) {
     if (!cols.has(col)) {
@@ -412,7 +452,8 @@ async function createMysqlAdapter(mysqlCfg) {
     ['qualifying_orders_at_checkout', 'INT NOT NULL DEFAULT 0'],
     ['payment_method_key', "VARCHAR(60) NOT NULL DEFAULT ''"],
     ['currency', "VARCHAR(16) NOT NULL DEFAULT 'HKD'"],
-    ['policy_accepted', 'TINYINT(1) NOT NULL DEFAULT 0']
+    ['policy_accepted', 'TINYINT(1) NOT NULL DEFAULT 0'],
+    ['payment_proof_image', 'LONGTEXT NULL']
   ];
   for (const [col, def] of addOrderCols) {
     if (!existingCols.has(col)) {

@@ -45,6 +45,96 @@ function formatExpiryInput(raw) {
   return `${digits.slice(0, 2)}/${digits.slice(2)}`;
 }
 
+async function compressProofImageFile(file) {
+  if (!file || !/^image\/(png|jpeg|jpg|webp)$/i.test(file.type)) {
+    throw new Error('Please choose a PNG, JPG, or WebP screenshot image.');
+  }
+  const rawDataUrl = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('Could not read the selected image file.'));
+    reader.readAsDataURL(file);
+  });
+  const img = await new Promise((resolve, reject) => {
+    const el = new Image();
+    el.onload = () => resolve(el);
+    el.onerror = () => reject(new Error('Invalid screenshot image file.'));
+    el.src = rawDataUrl;
+  });
+  const maxDim = 1280;
+  let w = img.naturalWidth || img.width;
+  let h = img.naturalHeight || img.height;
+  if (w > maxDim || h > maxDim) {
+    const ratio = Math.min(maxDim / w, maxDim / h);
+    w = Math.max(1, Math.round(w * ratio));
+    h = Math.max(1, Math.round(h * ratio));
+  }
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(img, 0, 0, w, h);
+  const compressed = canvas.toDataURL('image/jpeg', 0.84);
+  if (compressed.length > 3.5 * 1024 * 1024) {
+    return canvas.toDataURL('image/jpeg', 0.68);
+  }
+  return compressed;
+}
+
+function getPaymentStepGuide(method, totalFormatted) {
+  if (!method) return [];
+  switch (method.key) {
+    case 'fps_qr':
+      return [
+        `Open your HSBC or Hong Kong FPS banking app and scan the QR code (or copy ${method.accountNumber || '+852 97664217'}).`,
+        `Transfer the exact order total (${totalFormatted}) to ${method.accountName || 'Thrifts & Fits by Hershe'}.`,
+        'Upload a clear screenshot of your completed transfer receipt below, then tap Place Order.'
+      ];
+    case 'alipay_fps':
+      return [
+        'Open AlipayHK / Alipay and choose Transfer or FPS.',
+        `Send the exact order total (${totalFormatted}) to ${method.accountNumber || '+852 97664217'}.`,
+        'Upload a clear screenshot of your Alipay confirmation receipt below, then tap Place Order.'
+      ];
+    case 'mastercard':
+      if (method.gatewayReady) {
+        return [
+          'Review your billing details and enter your Mastercard information below.',
+          'Tap Place Order to complete 3D Secure verification on our encrypted HKD gateway.',
+          'Your order status updates to Paid automatically once authorized.'
+        ];
+      }
+      return [
+        'Enter your Mastercard details below to validate your card cleanly (card numbers & CVV are never stored).',
+        `Submit your order (${totalFormatted}) and upload your receipt if paying via our concierge link, or receive a verified HKD link by WhatsApp/email.`,
+        'Track real-time verification anytime using your Order Reference Number.'
+      ];
+    case 'unionpay':
+      if (method.gatewayReady) {
+        return [
+          `Confirm your HKD order total (${totalFormatted}) and contact details above.`,
+          'Tap Place Order to continue to our encrypted HKD UnionPay checkout session.',
+          'Return to Order Confirmation for instant payment verification.'
+        ];
+      }
+      return [
+        `Review your HKD total (${totalFormatted}) and contact email/WhatsApp above.`,
+        'Upload a confirmation screenshot below if you have already paid via our concierge link, or tap Place Order to request your verified HKD UnionPay link.',
+        'Track verification and shipping progress anytime on Track Order.'
+      ];
+    case 'cod':
+      return [
+        'Confirm your Hong Kong delivery street and district above (COD is available in HK only).',
+        'Tap Place Order — no advance bank transfer or screenshot is required.',
+        `Prepare exact cash in HKD (${totalFormatted}) for the courier upon delivery.`
+      ];
+    default:
+      return [];
+  }
+}
+
 function isValidExpiryFuture(expiryStr) {
   const match = /^(\d{2})\/(\d{2})$/.exec(String(expiryStr || '').trim());
   if (!match) return false;
@@ -86,8 +176,13 @@ export default function CheckoutPage() {
     orderNotes: '',
     paymentMethod: '',
     paymentReference: '',
+    paymentProofImage: '',
+    paymentProofName: '',
     addressSource: 'manual'
   });
+
+  const [uploadingProof, setUploadingProof] = useState(false);
+  const [proofError, setProofError] = useState('');
 
   // In-memory only Mastercard inputs (never stored in SQLite or transmitted to /api/orders)
   const [cardDraft, setCardDraft] = useState({
@@ -458,9 +553,12 @@ export default function CheckoutPage() {
       }
     }
 
-    if (selectedMethodObj?.requiresReference && formData.paymentReference.trim().length < 6) {
+    if (selectedMethodObj?.requiresReference && !formData.paymentProofImage) {
+      setProofError(
+        `Please upload a screenshot of your completed ${selectedMethodObj.label} payment.`
+      );
       setSubmitError(
-        `Please enter your transaction reference number for ${selectedMethodObj.label}.`
+        `Please upload your proof of payment screenshot for ${selectedMethodObj.label} before placing your order.`
       );
       return;
     }
@@ -499,6 +597,7 @@ export default function CheckoutPage() {
           orderNotes: formData.orderNotes.trim(),
           paymentMethod: selectedMethodObj?.key || formData.paymentMethod,
           paymentReference: safeRef,
+          paymentProofImage: formData.paymentProofImage || '',
           policyAccepted: true,
           igFollowClaimed: Boolean(igFollowUnlocked),
           items: cart.map((item) => ({
@@ -1018,9 +1117,26 @@ export default function CheckoutPage() {
                         </span>
                       </label>
 
-                      {/* Expanded Sections 6 & 7 (Instructions & Confirmation Input) */}
+                      {/* Expanded Sections 6 & 7 (Instructions, Step-by-Step Guide & Proof Upload) */}
                       {checked && (
                         <div className="ck-payment-body">
+                          {/* Step-by-step easy instructions per selected payment method */}
+                          <div className="ck-steps-guide" aria-label={`How to pay with ${method.label}`}>
+                            <div className="ck-steps-guide-title">
+                              How to Pay with {method.label} (Step-by-Step)
+                            </div>
+                            <ol className="ck-steps-guide-list">
+                              {getPaymentStepGuide(method, formatCurrency(finalTotal)).map(
+                                (stepText, stepIdx) => (
+                                  <li key={stepIdx}>
+                                    <span className="ck-guide-num">{stepIdx + 1}</span>
+                                    <span>{stepText}</span>
+                                  </li>
+                                )
+                              )}
+                            </ol>
+                          </div>
+
                           {/* HSBC Bank Transfer QR Code Expanded Flow */}
                           {method.key === 'fps_qr' && (
                             <div className="ck-qr-expanded">
@@ -1126,30 +1242,121 @@ export default function CheckoutPage() {
                             </div>
                           )}
 
-                          {/* Transaction Reference Number input for Bank Transfer QR & Alipay */}
-                          {method.requiresReference && (
-                            <div className="form-field payment-ref-field">
-                              <label htmlFor={`${baseId}-payref`} className="form-label">
-                                Transaction Reference Number
-                              </label>
-                              <input
-                                id={`${baseId}-payref`}
-                                name="paymentReference"
-                                type="text"
-                                required
-                                minLength={6}
-                                autoCorrect="off"
-                                autoCapitalize="characters"
-                                spellCheck={false}
-                                enterKeyHint="done"
-                                placeholder="Enter bank or Alipay reference number"
-                                value={formData.paymentReference}
-                                onChange={(e) => updateField('paymentReference', e.target.value)}
-                                data-error={`${baseId}-payref-err`}
-                                className="ecom-input ck-input"
-                              />
-                              <div id={`${baseId}-payref-err`} className="field-error-msg">
-                                Enter a valid transaction reference number (minimum 6 characters).
+                          {/* Proof of Payment Screenshot Upload + Reference Number (Required for Bank Transfer QR & Alipay, optional on card fallback) */}
+                          {(method.requiresReference ||
+                            (method.key !== 'cod' && !method.gatewayReady)) && (
+                            <div className="ck-proof-section">
+                              <div className="form-field">
+                                <label htmlFor={`${baseId}-proof-file`} className="form-label">
+                                  Proof of Payment Screenshot{' '}
+                                  {method.requiresReference ? (
+                                    <span className="ck-req-tag">Required</span>
+                                  ) : (
+                                    <span className="optional-tag">(Optional if paid via concierge link)</span>
+                                  )}
+                                </label>
+                                <p className="ck-field-hint">
+                                  Saved securely in our database for order verification. Accepted formats: PNG, JPG, or WebP.
+                                </p>
+
+                                <div className="ck-proof-upload-box">
+                                  <label
+                                    htmlFor={`${baseId}-proof-file`}
+                                    className="ecom-secondary-btn ck-proof-upload-btn"
+                                  >
+                                    {uploadingProof
+                                      ? 'Processing Screenshot...'
+                                      : formData.paymentProofImage
+                                        ? 'Replace Payment Screenshot'
+                                        : 'Upload Payment Screenshot'}
+                                    <input
+                                      id={`${baseId}-proof-file`}
+                                      type="file"
+                                      accept="image/png,image/jpeg,image/webp"
+                                      hidden
+                                      onChange={async (e) => {
+                                        const file = e.target.files?.[0];
+                                        if (!file) return;
+                                        setProofError('');
+                                        setSubmitError('');
+                                        setUploadingProof(true);
+                                        try {
+                                          const dataUrl = await compressProofImageFile(file);
+                                          setFormData((prev) => ({
+                                            ...prev,
+                                            paymentProofImage: dataUrl,
+                                            paymentProofName: file.name
+                                          }));
+                                          showToast('Payment proof screenshot attached.');
+                                        } catch (err) {
+                                          setProofError(
+                                            err.message || 'Could not process screenshot.'
+                                          );
+                                        } finally {
+                                          setUploadingProof(false);
+                                          e.target.value = '';
+                                        }
+                                      }}
+                                    />
+                                  </label>
+
+                                  {formData.paymentProofImage && (
+                                    <div className="ck-proof-preview-card">
+                                      <img
+                                        src={formData.paymentProofImage}
+                                        alt="Uploaded payment proof preview"
+                                        className="ck-proof-preview-img"
+                                        width="64"
+                                        height="64"
+                                      />
+                                      <div className="ck-proof-preview-meta">
+                                        <strong>
+                                          {formData.paymentProofName || 'Payment Screenshot Ready'}
+                                        </strong>
+                                        <span>Attached &amp; ready to save</span>
+                                      </div>
+                                      <button
+                                        type="button"
+                                        className="ecom-secondary-btn is-danger ck-proof-remove-btn"
+                                        onClick={() =>
+                                          setFormData((prev) => ({
+                                            ...prev,
+                                            paymentProofImage: '',
+                                            paymentProofName: ''
+                                          }))
+                                        }
+                                      >
+                                        Remove
+                                      </button>
+                                    </div>
+                                  )}
+                                </div>
+
+                                {proofError && (
+                                  <p className="ck-inline-err" role="alert">
+                                    {proofError}
+                                  </p>
+                                )}
+                              </div>
+
+                              <div className="form-field payment-ref-field">
+                                <label htmlFor={`${baseId}-payref`} className="form-label">
+                                  Transaction Reference Number{' '}
+                                  <span className="optional-tag">(Optional, helpful for faster checking)</span>
+                                </label>
+                                <input
+                                  id={`${baseId}-payref`}
+                                  name="paymentReference"
+                                  type="text"
+                                  autoCorrect="off"
+                                  autoCapitalize="characters"
+                                  spellCheck={false}
+                                  enterKeyHint="done"
+                                  placeholder="e.g. FPS or Alipay reference number on your receipt"
+                                  value={formData.paymentReference}
+                                  onChange={(e) => updateField('paymentReference', e.target.value)}
+                                  className="ecom-input ck-input"
+                                />
                               </div>
                             </div>
                           )}
